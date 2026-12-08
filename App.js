@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, StyleSheet, BackHandler } from "react-native";
+import { View, StyleSheet, BackHandler, Alert, Platform } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -34,7 +34,8 @@ const load = async () => {
   const { data: s } = await supabase.auth.getSession();
   const uid = s.session?.user?.id;
   if (!uid) return null;
-  const { data } = await supabase.from("user_data").select("data").eq("user_id", uid).maybeSingle();
+  const { data, error } = await supabase.from("user_data").select("data").eq("user_id", uid).maybeSingle();
+  if (error) throw error; // a failed load must not look like an empty account
   return data?.data ?? null;
 };
 
@@ -110,7 +111,16 @@ function AppInner() {
 
   const onAuth = async (name, mail, isNew) => {
     let saved = null;
-    try { saved = await load(); } catch (e) {}
+    try {
+      saved = await load();
+    } catch (e) {
+      // Stop here, otherwise the empty defaults would be saved over the real data
+      try { await supabase.auth.signOut(); } catch (err) {}
+      const msg = "We couldn't load your saved data. Check your internet connection, then log in again.";
+      if (Platform.OS === "web") window.alert(msg);
+      else Alert.alert("Couldn't log in", msg);
+      return;
+    }
     const d =
       saved && !isNew
         ? saved
