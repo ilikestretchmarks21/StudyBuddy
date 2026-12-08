@@ -14,6 +14,7 @@ import ScheduleScreen from "./screens/ScheduleScreen";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "./theme";
 import { TabBar, Orb, UserContext, Reveal, LoginTransition } from "./components";
+import FocusScreen from "./screens/FocusScreen";
 import Splash from "./Splash";
 import NamePrompt from "./NamePrompt";
 import { normalizeTask } from "./dates";
@@ -22,7 +23,7 @@ import { supabase } from "./supabase";
 const EMPTY_PROFILE = { school: "", course: "", year: "", section: "", studentId: "", phone: "", birthday: "", address: "", photo: "" };
 const START_NOTES = [{ id: "1", text: "Welcome to StudyBuddy! Add your own notes here." }];
 const START_TASKS = []; // new accounts start with an empty schedule
-const TOOLS = ["ask", "notes", "quiz", "schedule", "account"];
+const TOOLS = ["ask", "notes", "quiz", "schedule", "account", "focus"];
 
 const cap = (s) => {
   const n = (s || "").trim() || "Student";
@@ -182,6 +183,7 @@ function AppInner() {
           )}
           {booted && screen === "ask" && <AskScreen onNavigate={setScreen} />}
           {booted && screen === "notes" && <NotesScreen onNavigate={setScreen} notes={notes} setNotes={setNotes} onQuiz={(n) => { setQuizNote(n); setScreen("quiz"); }} />}
+          {booted && screen === "focus" && <FocusScreen onNavigate={setScreen} />}
           {booted && screen === "quiz" && <QuizScreen onNavigate={setScreen} note={quizNote} onNoteUsed={() => setQuizNote(null)} scores={scores} onScore={(s) => setScores((p) => [s, ...p].slice(0, 20))} />}
           {booted && screen === "schedule" && <ScheduleScreen onNavigate={setScreen} tasks={tasks} setTasks={setTasks} />}
         </View>
