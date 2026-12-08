@@ -1,11 +1,12 @@
 // DashboardScreen.js - greeting, profile avatar (opens Account), progress card, 4 study tools, tip
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { ScrollView, View, Text, Pressable, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius, shadow } from "../theme";
 import { Avatar, Reveal } from "../components";
 import { LinearGradient } from "expo-linear-gradient";
-import { ymd } from "../dates";
+import { ymd, fmtTime } from "../dates";
+import Calendar from "../Calendar";
 import { supabase } from "../supabase";
 
 const CARDS = [
@@ -31,6 +32,20 @@ export default function DashboardScreen({ onNavigate, user = "Student", notes = 
   const h = new Date().getHours();
   const greeting = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   const todays = tasks.filter((t) => t.date === ymd(new Date())); // today's schedule items
+
+  const [picked, setPicked] = useState(() => ymd(new Date())); // day tapped on the calendar
+  const plans = tasks.filter((t) => t.date === picked);
+
+  // Reminders: unfinished schedules from today up to 3 days ahead
+  const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+  const soon = tasks
+    .filter((t) => !t.done && t.date >= day(0) && t.date <= day(3))
+    .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
+    .slice(0, 3);
+  const when = (t) => {
+    const label = t.date === day(0) ? "Today" : t.date === day(1) ? "Tomorrow" : t.date.slice(5).replace("-", "/");
+    return t.start ? `${label}, ${fmtTime(t.start)}` : label;
+  };
   const total = todays.length;
   const done = todays.filter((t) => t.done).length;
   const pct = total ? (done / total) * 100 : 0;
@@ -81,6 +96,29 @@ export default function DashboardScreen({ onNavigate, user = "Student", notes = 
             <Text style={styles.nudgeText}>Complete your student profile ›</Text>
           </Pressable>
         </Reveal>
+      )}
+
+      <View style={{ marginVertical: 8 }}>
+        <Calendar selected={picked} onSelect={setPicked} tasks={tasks} />
+        {plans.length === 0 ? (
+          <Text style={[styles.cardNote, { marginTop: 8 }]}>No plans on this day.</Text>
+        ) : (
+          plans.map((t) => (
+            <Text key={t.id} style={[styles.cardNote, { marginTop: 8 }]}>{t.start ? fmtTime(t.start) : "All day"}  •  {t.title}</Text>
+          ))
+        )}
+      </View>
+
+      {soon.length > 0 && (
+        <Pressable onPress={() => onNavigate("schedule")} accessibilityRole="button" style={{ backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, marginVertical: 8 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Ionicons name="notifications-outline" size={20} color={colors.highlight} />
+            <Text style={styles.cardTitle}>Coming up</Text>
+          </View>
+          {soon.map((t) => (
+            <Text key={t.id} style={[styles.cardNote, { marginTop: 8 }]} numberOfLines={1}>{when(t)}  •  {t.title}</Text>
+          ))}
+        </Pressable>
       )}
 
       <Reveal enabled={animate} index={3}>
@@ -158,3 +196,4 @@ const styles = StyleSheet.create({
   tipTitle: { fontWeight: "800", color: colors.text },
   tipText: { color: colors.text, fontSize: 14 },
 });
+
