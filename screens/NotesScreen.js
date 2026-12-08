@@ -10,8 +10,9 @@ import { colors, spacing, radius } from "../theme";
 
 const CATEGORIES = ["Uncategorized", "Lectures", "Homework", "Exams", "Ideas"];
 const BG = "transparent"; // lets the app's maroon gradient show through
-const TEXT = colors.text;
-const SUB = colors.subtext;
+const TEXT = "#FFFFFF";
+const SUB = "#FFFFFF";
+const HINT = "rgba(255,255,255,0.5)"; // faded white for empty boxes
 const ACCENT = colors.highlight;
 const ON_ACCENT = "#3A0F12"; // dark text on the accent color (same as the Dashboard badge)
 const LINE = "rgba(255,255,255,0.14)";
@@ -155,7 +156,7 @@ function Editor({ note, onSave, onDelete, onQuiz }) {
       <TextInput
         style={styles.titleInput}
         placeholder="Title"
-        placeholderTextColor={SUB}
+        placeholderTextColor={HINT}
         value={title}
         onChangeText={onTitle}
         multiline
@@ -170,7 +171,7 @@ function Editor({ note, onSave, onDelete, onQuiz }) {
       <TextInput
         style={styles.bodyInput}
         placeholder="Start typing..."
-        placeholderTextColor={SUB}
+        placeholderTextColor={HINT}
         value={body}
         onChangeText={onBody}
         multiline
@@ -241,7 +242,7 @@ export default function NotesScreen({ onNavigate, notes = [], setNotes, onQuiz }
             <TextInput
               style={styles.searchInput}
               placeholder="Search notes"
-              placeholderTextColor={SUB}
+              placeholderTextColor={HINT}
               value={query}
               onChangeText={setQuery}
               autoFocus
