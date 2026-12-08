@@ -36,6 +36,12 @@ export default function DashboardScreen({ onNavigate, user = "Student", notes = 
   const [picked, setPicked] = useState(() => ymd(new Date())); // day tapped on the calendar
   const plans = tasks.filter((t) => t.date === picked);
 
+  // Exam countdown: the nearest unfinished plan whose title mentions an exam
+  const exam = tasks
+    .filter((t) => !t.done && t.date >= ymd(new Date()) && /\b(exams?|midterms?|finals|test)\b/i.test(t.title))
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  const daysLeft = exam ? Math.round((new Date(exam.date) - new Date(ymd(new Date()))) / 86400000) : 0;
+
   // Reminders: unfinished schedules from today up to 3 days ahead
   const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
   const soon = tasks
@@ -96,6 +102,16 @@ export default function DashboardScreen({ onNavigate, user = "Student", notes = 
             <Text style={styles.nudgeText}>Complete your student profile ›</Text>
           </Pressable>
         </Reveal>
+      )}
+
+      {exam && (
+        <Pressable onPress={() => onNavigate("schedule")} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.primary, borderRadius: 16, padding: 16, marginVertical: 8 }}>
+          <Ionicons name="school-outline" size={26} color={colors.text} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.cardTitle} numberOfLines={2}>{exam.title}</Text>
+            <Text style={{ color: colors.text }}>{daysLeft === 0 ? "Today. Good luck!" : daysLeft === 1 ? "Tomorrow" : `In ${daysLeft} days`}</Text>
+          </View>
+        </Pressable>
       )}
 
       <View style={{ marginVertical: 8 }}>

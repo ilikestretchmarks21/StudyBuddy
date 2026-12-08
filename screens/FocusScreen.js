@@ -8,9 +8,9 @@ const LENGTH = { focus: 25 * 60, break: 5 * 60 };
 const pad = (n) => String(n).padStart(2, "0");
 
 // Kept outside the screen so the timer continues when you switch tabs
-let saved = { mode: "focus", endsAt: null, left: LENGTH.focus, done: 0 };
+let saved = { mode: "focus", endsAt: null, left: LENGTH.focus };
 
-export default function FocusScreen({ onNavigate }) {
+export default function FocusScreen({ onNavigate, done = 0, onDone }) {
   const [t, setT] = useState(saved);
   const [now, setNow] = useState(Date.now());
   const update = (next) => { saved = next; setT(next); setNow(Date.now()); };
@@ -29,7 +29,8 @@ export default function FocusScreen({ onNavigate }) {
     if (!running || left > 0) return;
     Vibration.vibrate(800);
     const mode = t.mode === "focus" ? "break" : "focus";
-    update({ mode, endsAt: null, left: LENGTH[mode], done: t.done + (t.mode === "focus" ? 1 : 0) });
+    if (t.mode === "focus") onDone?.(); // saved to your account
+    update({ mode, endsAt: null, left: LENGTH[mode] });
   }, [running, left]);
 
   const toggle = () =>
@@ -54,7 +55,7 @@ export default function FocusScreen({ onNavigate }) {
           <Pressable onPress={() => choose(t.mode)} style={st.reset} accessibilityRole="button">
             <Text style={st.text}>Reset</Text>
           </Pressable>
-          <Text style={st.hint}>Focus sessions finished: {t.done}</Text>
+          <Text style={st.hint}>Focus sessions finished: {done}</Text>
         </View>
       </ScrollView>
     </View>

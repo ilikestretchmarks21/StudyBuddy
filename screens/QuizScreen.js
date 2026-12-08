@@ -127,13 +127,15 @@ export default function QuizScreen({ onNavigate, note, onNoteUsed, scores = [], 
   };
   const next = () => {
     if (i + 1 >= quiz.questions.length) {
-      onScore?.({ id: Date.now(), title: quiz.title, score, total });
+      if (!quiz.mistakesOnly) onScore?.({ id: Date.now(), title: quiz.title, score, total });
       return setStage("result");
     }
     setI(i + 1);
     setPicked(null);
   };
   const retry = () => start({ ...quiz, questions: shuffle(quiz.questions) });
+
+  const retryMissed = () => start({ ...quiz, questions: shuffle(missed), mistakesOnly: true }); // not saved to Past scores
 
   const total = quiz?.questions.length || 0;
   const score = quiz ? answers.filter((a, k) => a === quiz.questions[k].answer).length : 0;
@@ -295,6 +297,7 @@ export default function QuizScreen({ onNavigate, note, onNoteUsed, scores = [], 
                 {score === total ? "Perfect score! 🎉" : score / total >= 0.7 ? "Great job! 👏" : score / total >= 0.4 ? "Nice try! Review the ones you missed." : "Keep practicing. You'll get there! 💪"}
               </Text>
               {!!quiz.note && <Text style={st.hintSmall}>{quiz.note}</Text>}
+              {missed.length > 0 && <Button title={`Retry wrong answers (${missed.length})`} onPress={retryMissed} />}
               <Button title="Try again" onPress={retry} />
               <Pressable onPress={() => setStage("home")} style={st.sampleBtn} accessibilityRole="button"><Text style={st.sampleText}>Make a new quiz</Text></Pressable>
             </View>
