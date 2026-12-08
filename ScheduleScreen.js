@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Field } from "../components";
 import { colors, spacing, radius, shadow } from "../theme";
 import { pad, ymd, fromYmd, fmtTime } from "../dates";
+import Calendar from "../Calendar";
 
 const WEEK = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -14,10 +15,6 @@ const DARK = "#3A0F12"; // text on peach
 const longDate = (s) => {
   const d = fromYmd(s);
   return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-};
-const buildGrid = (y, m) => {
-  const start = new Date(y, m, 1 - new Date(y, m, 1).getDay());
-  return Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
 };
 const byStart = (a, b) => (a.start || "99:99").localeCompare(b.start || "99:99");
 const addHour = (t) => {
@@ -28,31 +25,17 @@ const blank = (date) => ({ id: null, title: "", date, start: "09:00", end: "10:0
 
 export default function ScheduleScreen({ onNavigate, tasks, setTasks }) {
   const today = ymd(new Date());
-  const [selected, setSelected] = useState(today);
-  const [view, setView] = useState(() => ({ y: new Date().getFullYear(), m: new Date().getMonth() }));
   const [editor, setEditor] = useState(null); // null = closed, otherwise the item being added/edited
 
-  const grid = useMemo(() => buildGrid(view.y, view.m), [view]);
-  const counts = useMemo(() => {
-    const c = {};
-    tasks.forEach((t) => { c[t.date] = (c[t.date] || 0) + 1; });
-    return c;
-  }, [tasks]);
-  const items = tasks.filter((t) => t.date === selected).sort(byStart);
-
-  const shift = (n) => {
-    const d = new Date(view.y, view.m + n, 1);
-    setView({ y: d.getFullYear(), m: d.getMonth() });
-  };
-  const pickDay = (d) => {
-    setSelected(ymd(d));
-    if (d.getMonth() !== view.m) setView({ y: d.getFullYear(), m: d.getMonth() });
-  };
+  const [tab, setTab] = useState("upcoming"); // "upcoming" | "done"
+  const items = tasks
+    .filter((t) => (tab === "done" ? t.done : !t.done))
+    .sort((a, b) => a.date.localeCompare(b.date) || byStart(a, b)); // by date, then time
+  if (tab === "done") items.reverse(); // newest finished plans first
 
   const save = (d) => {
     const item = { ...d, title: d.title.trim(), place: d.place.trim(), notes: d.notes.trim() };
     setTasks(item.id ? tasks.map((t) => (t.id === item.id ? item : t)) : [...tasks, { ...item, id: String(Date.now()) }]);
-    setSelected(item.date);
     setEditor(null);
   };
   const remove = (id) => { setTasks(tasks.filter((t) => t.id !== id)); setEditor(null); };
@@ -61,49 +44,21 @@ export default function ScheduleScreen({ onNavigate, tasks, setTasks }) {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={st.body} showsVerticalScrollIndicator={false}>
-        {/* Schedule | Note switch */}
-        <View style={st.seg}>
-          <View style={[st.segBtn, st.segOn]}><Text style={st.segOnText}>Schedule</Text></View>
-          <Pressable style={st.segBtn} onPress={() => onNavigate("notes")}><Text style={st.segText}>Note</Text></Pressable>
+        <View style={{ flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md }}>
+          {[["upcoming", "Upcoming"], ["done", "Done"]].map(([key, label]) => (
+            <Pressable key={key} onPress={() => setTab(key)} accessibilityRole="button" accessibilityState={{ selected: tab === key }} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: tab === key ? colors.primary : colors.card }}>
+              <Text style={{ color: colors.text, fontWeight: "700" }}>{label}</Text>
+            </Pressable>
+          ))}
         </View>
 
-        {/* Calendar */}
-        <View style={st.cal}>
-          <View style={st.calHead}>
-            <Pressable onPress={() => shift(-1)} hitSlop={8} accessibilityLabel="Previous month" style={st.arrow}><Text style={st.arrowText}>‹</Text></Pressable>
-            <Text style={st.month}>{MONTHS[view.m].toUpperCase()} {view.y}</Text>
-            <Pressable onPress={() => shift(1)} hitSlop={8} accessibilityLabel="Next month" style={st.arrow}><Text style={st.arrowText}>›</Text></Pressable>
-          </View>
-          <View style={st.weekRow}>
-            {WEEK.map((w, i) => (
-              <Text key={w} style={[st.week, i === 0 && { color: colors.highlight }]}>{w}</Text>
-            ))}
-          </View>
-          <View style={st.gridWrap}>
-            {grid.map((d) => {
-              const key = ymd(d);
-              const inMonth = d.getMonth() === view.m;
-              const on = key === selected;
-              return (
-                <Pressable key={key} onPress={() => pickDay(d)} style={st.cell} accessibilityRole="button" accessibilityLabel={longDate(key)}>
-                  <View style={[st.day, key === today && !on && st.dayToday, on && st.dayOn]}>
-                    <Text style={[st.dayText, d.getDay() === 0 && { color: colors.highlight }, !inMonth && st.dim, on && { color: DARK, fontWeight: "800" }]}>{d.getDate()}</Text>
-                    {!!counts[key] && <View style={[st.dot, on && { backgroundColor: DARK }]} />}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* Selected day */}
         <View style={st.listHead}>
-          <Text style={st.listTitle} numberOfLines={1}>{longDate(selected)}'s Schedule</Text>
+          <Text style={st.listTitle}>My Plans</Text>
           <Text style={st.count}>{items.length} {items.length === 1 ? "item" : "items"}</Text>
         </View>
 
         {items.length === 0 ? (
-          <Text style={st.empty}>Nothing scheduled for this day. Tap + to add something.</Text>
+          <Text style={st.empty}>{tab === "done" ? "Nothing finished yet. Tick a plan to move it here." : "No upcoming plans. Tap + to add one."}</Text>
         ) : (
           <View>
             <View style={st.line} />
@@ -124,6 +79,7 @@ export default function ScheduleScreen({ onNavigate, tasks, setTasks }) {
                       {t.done && <Text style={st.check}>✓</Text>}
                     </Pressable>
                   </View>
+                  <Info label="Date" value={longDate(t.date) + (!t.done && t.date < today ? " (overdue)" : "")} />
                   <Info label="Time" value={t.start ? (t.end ? `${fmtTime(t.start)} - ${fmtTime(t.end)}` : fmtTime(t.start)) : "All day"} />
                   {!!t.place && <Info label="Place" value={t.place} />}
                   {!!t.notes && <Info label="Notes" value={t.notes} />}
@@ -134,7 +90,7 @@ export default function ScheduleScreen({ onNavigate, tasks, setTasks }) {
         )}
       </ScrollView>
 
-      <Pressable onPress={() => setEditor(blank(selected))} accessibilityRole="button" accessibilityLabel="Add schedule" style={({ pressed }) => [st.fab, pressed && { transform: [{ scale: 0.95 }] }]}>
+      <Pressable onPress={() => setEditor(blank(today))} accessibilityRole="button" accessibilityLabel="Add schedule" style={({ pressed }) => [st.fab, pressed && { transform: [{ scale: 0.95 }] }]}>
         <Text style={st.fabText}>+</Text>
       </Pressable>
 
@@ -154,6 +110,7 @@ function Info({ label, value }) {
 
 // Bottom sheet used for both "New Schedule" and "Edit Schedule"
 function EditorSheet({ draft, onCancel, onSave, onDelete }) {
+  const [showCal, setShowCal] = useState(false);
   const [d, setD] = useState(draft);
   const [picking, setPicking] = useState(null); // "start" | "end" | null
   const [err, setErr] = useState({});
@@ -195,7 +152,15 @@ function EditorSheet({ draft, onCancel, onSave, onDelete }) {
           <View style={st.handle} />
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={st.sheetTitle}>{isEdit ? "Edit Schedule" : "New Schedule"}</Text>
-            <Text style={st.sheetSub}>For {longDate(d.date)}</Text>
+            <Pressable onPress={() => setShowCal(!showCal)} accessibilityRole="button" style={[st.timeBox, { marginTop: spacing.md }]}>
+              <Text style={st.timeText}>{longDate(d.date)}</Text>
+              <Ionicons name="calendar-outline" size={18} color={colors.subtext} />
+            </Pressable>
+            {showCal && (
+              <View style={{ marginTop: spacing.sm }}>
+                <Calendar selected={d.date} onSelect={(v) => { set("date")(v); setShowCal(false); }} />
+              </View>
+            )}
 
             <Field label="Title" placeholder="e.g. Study group meeting" value={d.title} onChangeText={set("title")} error={err.title} />
 
@@ -278,12 +243,6 @@ function TimePicker({ value, onChange }) {
 
 const st = StyleSheet.create({
   body: { padding: spacing.lg, paddingBottom: 110 },
-  // segmented switch
-  seg: { flexDirection: "row", alignSelf: "center", width: "70%", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 4, marginBottom: spacing.lg },
-  segBtn: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: radius.sm },
-  segOn: { backgroundColor: colors.highlight },
-  segOnText: { color: DARK, fontWeight: "800" },
-  segText: { color: colors.subtext, fontWeight: "700" },
   // calendar
   cal: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.md, ...shadow },
   calHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm },
