@@ -27,9 +27,10 @@ const SAMPLE = {
 const clamp = (v) => Math.max(1, Math.min(MAX_QUESTIONS, parseInt(v, 10) || 10));
 const fmtSize = (b) => (!b ? "" : b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`);
 
-export default function QuizScreen({ onNavigate }) {
+export default function QuizScreen({ onNavigate, note, onNoteUsed }) {
   const [stage, setStage] = useState("home"); // home | loading | play | result
-  const [file, setFile] = useState(null);
+  // A note sent from the Notes screen is treated like an uploaded text file
+  const [file, setFile] = useState(() => (note ? { name: `${note.title}.txt`, text: note.text } : null));
   const [count, setCount] = useState("10");
   const [pages, setPages] = useState(null); // total pages of the picked PDF (null = not a PDF / unknown)
   const [rangeOn, setRangeOn] = useState(false); // false = all pages
@@ -44,6 +45,8 @@ export default function QuizScreen({ onNavigate }) {
   const abortRef = useRef(null);
 
   useEffect(() => () => abortRef.current?.abort(), []); // stop a running request if the screen closes
+
+  useEffect(() => { onNoteUsed?.(); }, []); // so the note is only loaded once
 
   const start = (q) => {
     setQuiz(q);

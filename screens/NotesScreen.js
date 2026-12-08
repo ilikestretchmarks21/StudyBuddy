@@ -72,7 +72,7 @@ function Picker({ visible, options, value, onPick, onClose }) {
   );
 }
 
-function Editor({ note, onSave, onDelete }) {
+function Editor({ note, onSave, onDelete, onQuiz }) {
   const [title, setTitle] = useState(note.title);
   const [body, setBody] = useState(note.body);
   const [category, setCategory] = useState(note.category);
@@ -129,6 +129,15 @@ function Editor({ note, onSave, onDelete }) {
     ]);
   };
 
+  const quizMe = () => {
+    if (body.trim().length < 50) {
+      const msg = "Write a bit more first (at least 50 characters) so there is enough to quiz you on.";
+      return Platform.OS === "web" ? window.alert(msg) : Alert.alert("Note is too short", msg);
+    }
+    save();
+    onQuiz({ title: title.trim() || "My note", text: `${title}\n${body}` });
+  };
+
   const canUndo = undoStack.current.length > 0;
   const canRedo = redoStack.current.length > 0;
 
@@ -174,6 +183,10 @@ function Editor({ note, onSave, onDelete }) {
           <Ionicons name="checkbox-outline" size={18} color={SUB} />
           <Text style={styles.toolText}>Checklist</Text>
         </Pressable>
+        <Pressable onPress={quizMe} style={styles.toolBtn}>
+          <Ionicons name="bulb-outline" size={18} color={SUB} />
+          <Text style={styles.toolText}>Quiz me</Text>
+        </Pressable>
         <Pressable onPress={confirmDelete} style={styles.toolBtn}>
           <Ionicons name="trash-outline" size={18} color={SUB} />
           <Text style={styles.toolText}>Delete</Text>
@@ -185,7 +198,7 @@ function Editor({ note, onSave, onDelete }) {
   );
 }
 
-export default function NotesScreen({ onNavigate, notes = [], setNotes }) {
+export default function NotesScreen({ onNavigate, notes = [], setNotes, onQuiz }) {
   const [editing, setEditing] = useState(null);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -218,7 +231,7 @@ export default function NotesScreen({ onNavigate, notes = [], setNotes }) {
   };
   const remove = (id) => { setNotes((prev) => prev.filter((n) => n.id !== id)); setEditing(null); };
 
-  if (editing) return <Editor note={editing} onSave={save} onDelete={remove} />;
+  if (editing) return <Editor note={editing} onSave={save} onDelete={remove} onQuiz={onQuiz} />;
 
   return (
     <View style={styles.root}>
