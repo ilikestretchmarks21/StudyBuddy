@@ -27,7 +27,11 @@ export default function ScheduleScreen({ onNavigate, tasks, setTasks }) {
   const today = ymd(new Date());
   const [editor, setEditor] = useState(null); // null = closed, otherwise the item being added/edited
 
-  const items = [...tasks].sort((a, b) => a.date.localeCompare(b.date) || byStart(a, b)); // all plans, by date
+  const [tab, setTab] = useState("upcoming"); // "upcoming" | "done"
+  const items = tasks
+    .filter((t) => (tab === "done" ? t.done : !t.done))
+    .sort((a, b) => a.date.localeCompare(b.date) || byStart(a, b)); // by date, then time
+  if (tab === "done") items.reverse(); // newest finished plans first
 
   const save = (d) => {
     const item = { ...d, title: d.title.trim(), place: d.place.trim(), notes: d.notes.trim() };
@@ -40,13 +44,21 @@ export default function ScheduleScreen({ onNavigate, tasks, setTasks }) {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={st.body} showsVerticalScrollIndicator={false}>
+        <View style={{ flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md }}>
+          {[["upcoming", "Upcoming"], ["done", "Done"]].map(([key, label]) => (
+            <Pressable key={key} onPress={() => setTab(key)} accessibilityRole="button" accessibilityState={{ selected: tab === key }} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: tab === key ? colors.primary : colors.card }}>
+              <Text style={{ color: colors.text, fontWeight: "700" }}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+
         <View style={st.listHead}>
           <Text style={st.listTitle}>My Plans</Text>
           <Text style={st.count}>{items.length} {items.length === 1 ? "item" : "items"}</Text>
         </View>
 
         {items.length === 0 ? (
-          <Text style={st.empty}>No plans yet. Tap + to add one.</Text>
+          <Text style={st.empty}>{tab === "done" ? "Nothing finished yet. Tick a plan to move it here." : "No upcoming plans. Tap + to add one."}</Text>
         ) : (
           <View>
             <View style={st.line} />
@@ -67,7 +79,7 @@ export default function ScheduleScreen({ onNavigate, tasks, setTasks }) {
                       {t.done && <Text style={st.check}>✓</Text>}
                     </Pressable>
                   </View>
-                  <Info label="Date" value={longDate(t.date)} />
+                  <Info label="Date" value={longDate(t.date) + (!t.done && t.date < today ? " (overdue)" : "")} />
                   <Info label="Time" value={t.start ? (t.end ? `${fmtTime(t.start)} - ${fmtTime(t.end)}` : fmtTime(t.start)) : "All day"} />
                   {!!t.place && <Info label="Place" value={t.place} />}
                   {!!t.notes && <Info label="Notes" value={t.notes} />}
@@ -190,7 +202,7 @@ function EditorSheet({ draft, onCancel, onSave, onDelete }) {
 
 function TimeField({ label, value, active, onPress }) {
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, minWidth: 0 }}>
       <Text style={st.label}>{label}</Text>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${value ? fmtTime(value) : "not set"}`} style={[st.timeBox, active && st.timeBoxOn]}>
         <Text style={value ? st.timeText : st.timePlaceholder}>{value ? fmtTime(value) : "Set time"}</Text>
@@ -256,16 +268,16 @@ const st = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-start", marginBottom: spacing.md },
   bubble: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.background, borderWidth: 2, borderColor: colors.highlight, alignItems: "center", justifyContent: "center", marginTop: 12 },
   bubbleText: { color: colors.highlight, fontSize: 10, fontWeight: "800" },
-  card: { flex: 1, marginLeft: spacing.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md },
+  card: { flex: 1, minWidth: 0, marginLeft: spacing.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md },
   cardTop: { flexDirection: "row", alignItems: "flex-start", marginBottom: 6 },
-  cardTitle: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "800" },
+  cardTitle: { flex: 1, minWidth: 0, color: colors.text, fontSize: 16, fontWeight: "800" },
   struck: { textDecorationLine: "line-through", color: colors.subtext },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: colors.subtext, alignItems: "center", justifyContent: "center", marginLeft: spacing.md },
   boxOn: { backgroundColor: colors.highlight, borderColor: colors.highlight },
   check: { color: DARK, fontWeight: "800", fontSize: 13 },
   info: { flexDirection: "row", marginTop: 3 },
   infoLabel: { width: 46, color: colors.subtext, fontSize: 12 },
-  infoValue: { flex: 1, color: colors.text, fontSize: 12 },
+  infoValue: { flex: 1, minWidth: 0, color: colors.text, fontSize: 12 },
   fab: { position: "absolute", right: spacing.lg, bottom: spacing.md, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.highlight, alignItems: "center", justifyContent: "center", ...shadow, borderWidth: 0 },
   fabText: { color: DARK, fontSize: 32, fontWeight: "700", marginTop: -3 },
   // bottom sheet

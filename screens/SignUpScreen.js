@@ -12,10 +12,15 @@ import {
 import { Field, Button, Logo } from "../components";
 import { colors, spacing, radius, shadow } from "../theme";
 import { supabase } from "../supabase";
+import { DateField } from "../DatePicker";
+import { formatStudentId, isStudentId, formatPhone, isPhone } from "../formats";
 
 
 export default function SignUpScreen({ onNavigate, onAuth }) {
   const [name, setName] = useState("");
+  const [studentId, setStudentId] = useState("");
+  const [phone, setPhone] = useState("");
+  const [birthday, setBirthday] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -25,6 +30,9 @@ export default function SignUpScreen({ onNavigate, onAuth }) {
     const submit = async () => {
     const e = {};
     if (!name.trim()) e.name = "Enter your name";
+    if (!isStudentId(studentId)) e.studentId = "Use this format: 24-A-123045";
+    if (!isPhone(phone)) e.phone = "Contact number must be 11 digits";
+    if (!birthday) e.birthday = "Select your birthday";
     if (!/^\S+@\S+\.\S+$/.test(email)) e.email = "Enter a valid email";
     if (password.length < 6) e.password = "At least 6 characters";
     if (confirm !== password) e.confirm = "Passwords don't match";
@@ -33,10 +41,10 @@ export default function SignUpScreen({ onNavigate, onAuth }) {
     const { error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { name: name.trim() } },
+      options: { data: { name: name.trim(), studentId, phone, birthday } },
     });
     if (error) return setErrors({ email: error.message });
-    onAuth(name.trim(), email.trim(), true);
+    onAuth(name.trim(), email.trim(), true, { studentId, phone, birthday });
   };
 
   const mismatch = confirm.length > 0 && confirm !== password;
@@ -63,6 +71,27 @@ export default function SignUpScreen({ onNavigate, onAuth }) {
             onChangeText={setName}
             error={errors.name}
           />
+          <Field
+            label="Student ID"
+            placeholder="e.g. 24-A-123045"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            value={studentId}
+            onChangeText={(v) => setStudentId(formatStudentId(v))}
+            hint="Dashes are added for you"
+            error={errors.studentId}
+          />
+          <Field
+            label="Contact number"
+            placeholder="e.g. 09123456789"
+            keyboardType="number-pad"
+            value={phone}
+            onChangeText={(v) => setPhone(formatPhone(v))}
+            hint={`${phone.length}/11 digits`}
+            error={errors.phone}
+          />
+          <DateField label="Birthday" value={birthday} onChange={setBirthday} placeholder="Select your birthday" />
+          {!!errors.birthday && <Text style={styles.error}>{errors.birthday}</Text>}
           <Field
             label="Email"
             placeholder="you@school.edu"
@@ -118,6 +147,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     ...shadow,
   },
+  error: { color: colors.error, fontSize: 12, marginTop: 4 },
   link: { color: colors.text, fontWeight: "700", fontSize: 14, textDecorationLine: "underline" },
   footer: { flexDirection: "row", justifyContent: "center", marginTop: spacing.lg },
   footerText: { color: colors.subtext, fontSize: 14 },

@@ -154,7 +154,7 @@ export default function QuizScreen({ onNavigate, note, onNoteUsed, scores = [], 
               {file ? (
                 <View style={st.fileRow}>
                   <Ionicons name="document-text-outline" size={24} color={colors.highlight} style={st.fileIcon} />
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={st.fileName} numberOfLines={1}>{file.name}</Text>
                     {!!file.size && <Text style={st.fileMeta}>{fmtSize(file.size)}</Text>}
                   </View>
@@ -237,7 +237,7 @@ export default function QuizScreen({ onNavigate, note, onNoteUsed, scores = [], 
                 </Text>
                 {scores.slice(0, 5).map((s) => (
                   <View key={s.id} style={st.scoreRow}>
-                    <View style={{ flex: 1, marginRight: spacing.md }}>
+                    <View style={{ flex: 1, minWidth: 0, marginRight: spacing.md }}>
                       <Text style={st.scoreTitle} numberOfLines={1}>{s.title}</Text>
                       <Text style={st.scoreDate}>{new Date(s.id).toLocaleDateString()}</Text>
                     </View>
@@ -328,8 +328,8 @@ const st = StyleSheet.create({
   scoreTitle: { color: colors.text, fontWeight: "700" },
   scoreDate: { color: colors.subtext, fontSize: 12 },
   stepper: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 6, marginVertical: spacing.sm },
-  stepBtn: { width: 48, height: 48, borderRadius: radius.md, backgroundColor: colors.border, alignItems: "center", justifyContent: "center" },
-  stepInput: { flex: 1, textAlign: "center", fontSize: 22, fontWeight: "800", color: colors.text, paddingVertical: 4, outlineWidth: 0 },
+  stepBtn: { width: 48, height: 48, flexShrink: 0, borderRadius: radius.md, backgroundColor: colors.border, alignItems: "center", justifyContent: "center" },
+  stepInput: { flex: 1, minWidth: 0, width: 0, textAlign: "center", fontSize: 22, fontWeight: "800", color: colors.text, paddingVertical: 4, outlineWidth: 0 },
   h: { fontSize: 18, fontWeight: "800", color: colors.text },
   sub: { color: colors.subtext, marginTop: 4, marginBottom: spacing.md },
   drop: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.highlight, borderRadius: radius.md, paddingVertical: spacing.lg, alignItems: "center", backgroundColor: "rgba(255,255,255,0.04)" },
@@ -347,7 +347,7 @@ const st = StyleSheet.create({
   chipOn: { backgroundColor: colors.highlight, borderColor: colors.highlight },
   chipText: { color: colors.text, fontWeight: "700" },
   customBox: { marginBottom: 8, borderWidth: 1.5, borderColor: colors.border, borderRadius: 20, paddingHorizontal: 14, backgroundColor: "rgba(255,255,255,0.07)" },
-  customInput: { minWidth: 36, paddingVertical: 9, color: colors.text, fontWeight: "700", fontSize: 15, textAlign: "center", outlineWidth: 0 },
+  customInput: { width: 52, minWidth: 0, paddingVertical: 9, color: colors.text, fontWeight: "700", fontSize: 15, textAlign: "center", outlineWidth: 0 },
   rangeRow: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
   rangeText: { color: colors.text, fontWeight: "700", marginRight: 8, marginBottom: 8 },
   hintSmall: { color: colors.subtext, fontSize: 12, marginTop: 2 },
