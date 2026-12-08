@@ -181,15 +181,15 @@ function Editor({ note, onSave, onDelete, onQuiz }) {
       <View style={styles.toolbar}>
         <Pressable onPress={addCheck} style={styles.toolBtn}>
           <Ionicons name="checkbox-outline" size={18} color={SUB} />
-          <Text style={styles.toolText}>Checklist</Text>
+          <Text style={styles.toolText} numberOfLines={1}>Checklist</Text>
         </Pressable>
         <Pressable onPress={quizMe} style={styles.toolBtn}>
           <Ionicons name="bulb-outline" size={18} color={SUB} />
-          <Text style={styles.toolText}>Quiz me</Text>
+          <Text style={styles.toolText} numberOfLines={1}>Quiz me</Text>
         </Pressable>
         <Pressable onPress={confirmDelete} style={styles.toolBtn}>
           <Ionicons name="trash-outline" size={18} color={SUB} />
-          <Text style={styles.toolText}>Delete</Text>
+          <Text style={styles.toolText} numberOfLines={1}>Delete</Text>
         </Pressable>
       </View>
 
@@ -317,9 +317,9 @@ const styles = StyleSheet.create({
   meta: { fontSize: 15, color: SUB },
   metaCat: { color: TEXT, fontWeight: "600" },
   bodyInput: { flex: 1, fontSize: 18, lineHeight: 26, color: TEXT, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
-  toolbar: { flexDirection: "row", justifyContent: "space-around", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: LINE, backgroundColor: BG },
-  toolBtn: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 14, paddingHorizontal: spacing.lg },
-  toolText: { fontSize: 16, color: SUB, fontWeight: "600" },
+  toolbar: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: LINE, backgroundColor: BG },
+  toolBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 14, paddingHorizontal: 4 },
+  toolText: { flexShrink: 1, fontSize: 14, color: SUB, fontWeight: "600" },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)", justifyContent: "flex-end" },
   sheet: { backgroundColor: "#2A0A0D", borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingVertical: spacing.sm },
   sheetRow: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: 16 },
