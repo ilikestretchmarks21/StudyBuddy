@@ -61,6 +61,7 @@ function AppInner() {
   const [notes, setNotes] = useState(START_NOTES);
   const [tasks, setTasks] = useState(START_TASKS);
   const [scores, setScores] = useState([]); // finished quizzes, newest first
+  const [chat, setChat] = useState([]); // saved Ask AI conversation
   const [quizNote, setQuizNote] = useState(null); // note sent to the Quiz screen
   const [trans, setTrans] = useState(null); // login transition overlay
   const [intro, setIntro] = useState(false); // dashboard entrance animation
@@ -75,6 +76,7 @@ function AppInner() {
     setNotes(d.notes);
     setTasks((d.tasks || []).map(normalizeTask)); // also upgrades old to-do items
     setScores(d.scores || []);
+    setChat(d.chat || []);
   };
 
   // On app start: restore the Supabase session, if any
@@ -105,13 +107,13 @@ function AppInner() {
       }
       const { error } = await supabase.from("user_data").upsert({
         user_id: uid,
-        data: { user, asked, profile, notes, tasks, scores },
+        data: { user, asked, profile, notes, tasks, scores, chat: chat.slice(-50) },
         updated_at: new Date().toISOString(),
       });
       if (error) console.log("SAVE ERROR:", error.message);
       else console.log("SAVED OK");
     })().catch((e) => console.log("SAVE CRASH:", e.message));
-  }, [ready, email, user, asked, profile, notes, tasks, scores]);
+  }, [ready, email, user, asked, profile, notes, tasks, scores, chat]);
 
   const onAuth = async (name, mail, isNew) => {
     let saved = null;
@@ -128,7 +130,7 @@ function AppInner() {
     const d =
       saved && !isNew
         ? saved
-        : { user: cap(name), asked: false, profile: saved?.profile || EMPTY_PROFILE, notes: saved?.notes || START_NOTES, tasks: saved?.tasks || START_TASKS, scores: saved?.scores || [] };
+        : { user: cap(name), asked: false, profile: saved?.profile || EMPTY_PROFILE, notes: saved?.notes || START_NOTES, tasks: saved?.tasks || START_TASKS, scores: saved?.scores || [], chat: saved?.chat || [] };
     apply(d, mail);
     setSuggest(isNew ? cap(name).split(" ")[0] : ""); // sign-up: suggest the first name they typed
     setIntro(true);
@@ -181,7 +183,7 @@ function AppInner() {
           {booted && screen === "account" && (
             <AccountScreen onNavigate={setScreen} user={user} setUser={setUser} email={email} notes={notes} tasks={tasks} profile={profile} setProfile={setProfile} onLogout={onLogout} />
           )}
-          {booted && screen === "ask" && <AskScreen onNavigate={setScreen} />}
+          {booted && screen === "ask" && <AskScreen onNavigate={setScreen} chat={chat} setChat={setChat} />}
           {booted && screen === "notes" && <NotesScreen onNavigate={setScreen} notes={notes} setNotes={setNotes} onQuiz={(n) => { setQuizNote(n); setScreen("quiz"); }} />}
           {booted && screen === "focus" && <FocusScreen onNavigate={setScreen} />}
           {booted && screen === "quiz" && <QuizScreen onNavigate={setScreen} note={quizNote} onNoteUsed={() => setQuizNote(null)} scores={scores} onScore={(s) => setScores((p) => [s, ...p].slice(0, 20))} />}
