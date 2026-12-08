@@ -21,7 +21,7 @@ const TIPS = [
   "Sleep helps your brain save what you learned.",
 ];
 
-export default function DashboardScreen({ onNavigate, user = "Student", notes = [], tasks = [], profile = {}, animate = false }) {
+export default function DashboardScreen({ onNavigate, user = "Student", notes = [], tasks = [], profile = {}, animate = false, scores = [], focusDone = 0 }) {
   // TEMPORARY: Supabase connection test (delete after it works)
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
@@ -31,10 +31,16 @@ export default function DashboardScreen({ onNavigate, user = "Student", notes = 
 
   const h = new Date().getHours();
   const greeting = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-  const todays = tasks.filter((t) => t.date === ymd(new Date())); // today's schedule items
-
   const [picked, setPicked] = useState(() => ymd(new Date())); // day tapped on the calendar
   const plans = tasks.filter((t) => t.date === picked);
+
+  // Study stats
+  const stats = [
+    ["Recent quizzes", scores.length],
+    ["Quiz average", scores.length ? `${Math.round((scores.reduce((a, s) => a + s.score / s.total, 0) / scores.length) * 100)}%` : "-"],
+    ["Plans finished", tasks.filter((t) => t.done).length],
+    ["Focus sessions", focusDone],
+  ];
 
   // Exam countdown: the nearest unfinished plan whose title mentions an exam
   const exam = tasks
@@ -52,10 +58,6 @@ export default function DashboardScreen({ onNavigate, user = "Student", notes = 
     const label = t.date === day(0) ? "Today" : t.date === day(1) ? "Tomorrow" : t.date.slice(5).replace("-", "/");
     return t.start ? `${label}, ${fmtTime(t.start)}` : label;
   };
-  const total = todays.length;
-  const done = todays.filter((t) => t.done).length;
-  const pct = total ? (done / total) * 100 : 0;
-
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Reveal enabled={animate} index={0}>
@@ -78,23 +80,6 @@ export default function DashboardScreen({ onNavigate, user = "Student", notes = 
         </View>
       </Reveal>
 
-      <Reveal enabled={animate} index={1}>
-        <Pressable style={({ pressed }) => [styles.hero, pressed && { opacity: 0.95 }]} onPress={() => onNavigate("schedule")}>
-          <LinearGradient colors={["#B8574F", "#3A0F12"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-          <View style={styles.badge}><Text style={styles.badgeText}>{Math.round(pct)}%</Text></View>
-          <Text style={styles.heroLabel}>TODAY'S PROGRESS</Text>
-          <Text style={styles.heroTitle}>
-            {total ? `${done} of ${total} tasks done` : "Nothing planned today"}
-          </Text>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${pct}%` }]} />
-          </View>
-          <Text style={styles.heroLink}>
-            {!total ? "Plan your day ›" : done === total ? "All done! 🎉" : "Tap to continue ›"}
-          </Text>
-        </Pressable>
-      </Reveal>
-
       {!profile.course && (
         <Reveal enabled={animate} index={2}>
           <Pressable style={styles.nudge} onPress={() => onNavigate("account")}>
@@ -103,6 +88,15 @@ export default function DashboardScreen({ onNavigate, user = "Student", notes = 
           </Pressable>
         </Reveal>
       )}
+
+      <View style={{ flexDirection: "row", flexWrap: "wrap", backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingVertical: 8, marginVertical: 8 }}>
+        {stats.map(([label, value]) => (
+          <View key={label} style={{ width: "50%", alignItems: "center", paddingVertical: 8 }}>
+            <Text style={{ color: colors.text, fontSize: 22, fontWeight: "800" }}>{value}</Text>
+            <Text style={styles.cardNote}>{label}</Text>
+          </View>
+        ))}
+      </View>
 
       {exam && (
         <Pressable onPress={() => onNavigate("schedule")} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.primary, borderRadius: 16, padding: 16, marginVertical: 8 }}>
@@ -136,29 +130,6 @@ export default function DashboardScreen({ onNavigate, user = "Student", notes = 
           ))}
         </Pressable>
       )}
-
-      <Reveal enabled={animate} index={3}>
-        <Text style={styles.section}>Study tools</Text>
-      </Reveal>
-      <View style={styles.grid}>
-        {CARDS.map((c, i) => (
-          <Reveal key={c.key} enabled={animate} index={4 + i} style={{ width: "48%" }}>
-            <Pressable
-              onPress={() => onNavigate(c.key)}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.card, c.key === "ask" && styles.cardFeatured, pressed && styles.cardPressed]}
-            >
-              <View style={[styles.iconWrap, { backgroundColor: c.tint }]}>
-                <Ionicons name={c.icon} size={24} color={c.key === "ask" ? "#fff" : colors.highlight} />
-              </View>
-              <Text style={styles.cardTitle}>{c.title}</Text>
-              <Text style={[styles.cardNote, c.key === "ask" && { color: "#FFE9DA" }]}>
-                {c.key === "notes" ? `${notes.length} saved` : c.key === "schedule" ? `${done}/${total} done` : c.note}
-              </Text>
-            </Pressable>
-          </Reveal>
-        ))}
-      </View>
 
       <Reveal enabled={animate} index={8}>
         <Pressable onPress={() => onNavigate("focus")} accessibilityRole="button" style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
@@ -212,4 +183,3 @@ const styles = StyleSheet.create({
   tipTitle: { fontWeight: "800", color: colors.text },
   tipText: { color: colors.text, fontSize: 14 },
 });
-
