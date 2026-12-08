@@ -107,6 +107,13 @@ export default function DashboardScreen({ onNavigate, user = "Student", notes = 
       </View>
 
       <Reveal enabled={animate} index={8}>
+        <Pressable onPress={() => onNavigate("focus")} accessibilityRole="button" style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
+          <View style={[styles.iconWrap, { backgroundColor: colors.tintMint }]}>
+            <Ionicons name="timer-outline" size={24} color={colors.highlight} />
+          </View>
+          <Text style={styles.cardTitle}>Focus Timer</Text>
+          <Text style={styles.cardNote}>25 minutes study, 5 minutes break</Text>
+        </Pressable>
         <View style={styles.tip}>
           <View style={styles.tipHeader}>
             <Ionicons name="sparkles-outline" size={16} color={colors.highlight} style={{ marginRight: 6 }} />
@@ -151,4 +158,3 @@ const styles = StyleSheet.create({
   tipTitle: { fontWeight: "800", color: colors.text },
   tipText: { color: colors.text, fontSize: 14 },
 });
-
