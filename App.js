@@ -118,7 +118,7 @@ function AppInner() {
     })().catch((e) => console.log("SAVE CRASH:", e.message));
   }, [ready, email, user, asked, profile, notes, tasks, scores, chat, focusDone]);
 
-  const onAuth = async (name, mail, isNew) => {
+  const onAuth = async (name, mail, isNew, details = {}) => {
     let saved = null;
     try {
       saved = await load();
@@ -133,7 +133,7 @@ function AppInner() {
     const d =
       saved && !isNew
         ? saved
-        : { user: cap(name), asked: false, profile: saved?.profile || EMPTY_PROFILE, notes: saved?.notes || START_NOTES, tasks: saved?.tasks || START_TASKS, scores: saved?.scores || [], chat: saved?.chat || [], focusDone: saved?.focusDone || 0 };
+        : { user: cap(name), asked: false, profile: { ...EMPTY_PROFILE, ...saved?.profile, ...details }, notes: saved?.notes || START_NOTES, tasks: saved?.tasks || START_TASKS, scores: saved?.scores || [], chat: saved?.chat || [], focusDone: saved?.focusDone || 0 };
     apply(d, mail);
     setSuggest(isNew ? cap(name).split(" ")[0] : ""); // sign-up: suggest the first name they typed
     setIntro(true);
@@ -215,5 +215,5 @@ function AppInner() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
-  app: { flex: 1, width: "100%", maxWidth: 520, alignSelf: "center", overflow: "hidden" },
+  app: { flex: 1, width: "100%", minWidth: 0, maxWidth: 520, alignSelf: "center", overflow: "hidden" },
 });
