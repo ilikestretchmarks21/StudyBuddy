@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   View, Text, TextInput, Pressable, FlatList, StyleSheet, Modal,
-  KeyboardAvoidingView, Alert, BackHandler,
+  KeyboardAvoidingView, Alert, BackHandler, Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius } from "../theme";
@@ -117,11 +117,17 @@ function Editor({ note, onSave, onDelete }) {
     setTitle(next.title); setBody(next.body); lastPush.current = 0;
   };
   const addCheck = () => { record(); setBody((b) => (b && !b.endsWith("\n") ? b + "\n" : b) + "☐ "); };
-  const confirmDelete = () =>
+  const confirmDelete = () => {
+    // Alert.alert does nothing in the browser, so the web uses its own confirm box
+    if (Platform.OS === "web") {
+      if (window.confirm("Delete this note? This can't be undone.")) onDelete(note.id);
+      return;
+    }
     Alert.alert("Delete this note?", "This can't be undone.", [
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: () => onDelete(note.id) },
     ]);
+  };
 
   const canUndo = undoStack.current.length > 0;
   const canRedo = redoStack.current.length > 0;
