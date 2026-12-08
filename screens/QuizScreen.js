@@ -27,7 +27,7 @@ const SAMPLE = {
 const clamp = (v) => Math.max(1, Math.min(MAX_QUESTIONS, parseInt(v, 10) || 10));
 const fmtSize = (b) => (!b ? "" : b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`);
 
-export default function QuizScreen({ onNavigate, note, onNoteUsed }) {
+export default function QuizScreen({ onNavigate, note, onNoteUsed, scores = [], onScore }) {
   const [stage, setStage] = useState("home"); // home | loading | play | result
   // A note sent from the Notes screen is treated like an uploaded text file
   const [file, setFile] = useState(() => (note ? { name: `${note.title}.txt`, text: note.text } : null));
@@ -127,7 +127,10 @@ export default function QuizScreen({ onNavigate, note, onNoteUsed }) {
     setAnswers((a) => [...a, n]);
   };
   const next = () => {
-    if (i + 1 >= quiz.questions.length) return setStage("result");
+    if (i + 1 >= quiz.questions.length) {
+      onScore?.({ id: Date.now(), title: quiz.title, score, total });
+      return setStage("result");
+    }
     setI(i + 1);
     setPicked(null);
   };
@@ -224,6 +227,24 @@ export default function QuizScreen({ onNavigate, note, onNoteUsed }) {
             <Pressable onPress={() => start(SAMPLE)} style={st.sampleBtn} accessibilityRole="button">
               <Text style={st.sampleText}>Or try the practice quiz (4 questions)</Text>
             </Pressable>
+
+            {scores.length > 0 && (
+              <View style={[st.card, { marginTop: spacing.md }]}>
+                <Text style={st.h}>Past scores</Text>
+                <Text style={st.sub}>
+                  Average: {Math.round((scores.reduce((a, s) => a + s.score / s.total, 0) / scores.length) * 100)}% from {scores.length} {scores.length === 1 ? "quiz" : "quizzes"}
+                </Text>
+                {scores.slice(0, 5).map((s) => (
+                  <View key={s.id} style={st.scoreRow}>
+                    <View style={{ flex: 1, marginRight: spacing.md }}>
+                      <Text style={st.scoreTitle} numberOfLines={1}>{s.title}</Text>
+                      <Text style={st.scoreDate}>{new Date(s.id).toLocaleDateString()}</Text>
+                    </View>
+                    <Text style={st.scoreTitle}>{s.score} / {s.total}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
           </>
         )}
 
@@ -301,6 +322,9 @@ export default function QuizScreen({ onNavigate, note, onNoteUsed }) {
 const st = StyleSheet.create({
   body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.lg, ...shadow },
+  scoreRow: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  scoreTitle: { color: colors.text, fontWeight: "700" },
+  scoreDate: { color: colors.subtext, fontSize: 12 },
   h: { fontSize: 18, fontWeight: "800", color: colors.text },
   sub: { color: colors.subtext, marginTop: 4, marginBottom: spacing.md },
   drop: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.highlight, borderRadius: radius.md, paddingVertical: spacing.lg, alignItems: "center", backgroundColor: "rgba(255,255,255,0.04)" },
