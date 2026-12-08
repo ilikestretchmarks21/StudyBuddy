@@ -16,6 +16,7 @@ import { colors } from "./theme";
 import { TabBar, Orb, UserContext, Reveal, LoginTransition } from "./components";
 import FocusScreen from "./screens/FocusScreen";
 import Splash from "./Splash";
+import ResetPassword, { recovery } from "./ResetPassword";
 import NamePrompt from "./NamePrompt";
 import { normalizeTask } from "./dates";
 import { supabase } from "./supabase";
@@ -62,6 +63,7 @@ function AppInner() {
   const [tasks, setTasks] = useState(START_TASKS);
   const [scores, setScores] = useState([]); // finished quizzes, newest first
   const [chat, setChat] = useState([]); // saved Ask AI conversation
+  const [focusDone, setFocusDone] = useState(0); // finished focus sessions
   const [quizNote, setQuizNote] = useState(null); // note sent to the Quiz screen
   const [trans, setTrans] = useState(null); // login transition overlay
   const [intro, setIntro] = useState(false); // dashboard entrance animation
@@ -77,6 +79,7 @@ function AppInner() {
     setTasks((d.tasks || []).map(normalizeTask)); // also upgrades old to-do items
     setScores(d.scores || []);
     setChat(d.chat || []);
+    setFocusDone(d.focusDone || 0);
   };
 
   // On app start: restore the Supabase session, if any
@@ -107,13 +110,13 @@ function AppInner() {
       }
       const { error } = await supabase.from("user_data").upsert({
         user_id: uid,
-        data: { user, asked, profile, notes, tasks, scores, chat: chat.slice(-50) },
+        data: { user, asked, profile, notes, tasks, scores, chat: chat.slice(-50), focusDone },
         updated_at: new Date().toISOString(),
       });
       if (error) console.log("SAVE ERROR:", error.message);
       else console.log("SAVED OK");
     })().catch((e) => console.log("SAVE CRASH:", e.message));
-  }, [ready, email, user, asked, profile, notes, tasks, scores, chat]);
+  }, [ready, email, user, asked, profile, notes, tasks, scores, chat, focusDone]);
 
   const onAuth = async (name, mail, isNew) => {
     let saved = null;
@@ -130,7 +133,7 @@ function AppInner() {
     const d =
       saved && !isNew
         ? saved
-        : { user: cap(name), asked: false, profile: saved?.profile || EMPTY_PROFILE, notes: saved?.notes || START_NOTES, tasks: saved?.tasks || START_TASKS, scores: saved?.scores || [], chat: saved?.chat || [] };
+        : { user: cap(name), asked: false, profile: saved?.profile || EMPTY_PROFILE, notes: saved?.notes || START_NOTES, tasks: saved?.tasks || START_TASKS, scores: saved?.scores || [], chat: saved?.chat || [], focusDone: saved?.focusDone || 0 };
     apply(d, mail);
     setSuggest(isNew ? cap(name).split(" ")[0] : ""); // sign-up: suggest the first name they typed
     setIntro(true);
@@ -178,14 +181,14 @@ function AppInner() {
           {booted && screen === "Login" && <LoginScreen onNavigate={setScreen} onAuth={onAuth} />}
           {booted && screen === "SignUp" && <SignUpScreen onNavigate={setScreen} onAuth={onAuth} />}
           {booted && screen === "Dashboard" && (
-            <DashboardScreen onNavigate={setScreen} user={user} notes={notes} tasks={tasks} profile={profile} animate={intro} />
+            <DashboardScreen onNavigate={setScreen} user={user} notes={notes} tasks={tasks} profile={profile} animate={intro} scores={scores} focusDone={focusDone} />
           )}
           {booted && screen === "account" && (
             <AccountScreen onNavigate={setScreen} user={user} setUser={setUser} email={email} notes={notes} tasks={tasks} profile={profile} setProfile={setProfile} onLogout={onLogout} />
           )}
           {booted && screen === "ask" && <AskScreen onNavigate={setScreen} chat={chat} setChat={setChat} />}
           {booted && screen === "notes" && <NotesScreen onNavigate={setScreen} notes={notes} setNotes={setNotes} onQuiz={(n) => { setQuizNote(n); setScreen("quiz"); }} />}
-          {booted && screen === "focus" && <FocusScreen onNavigate={setScreen} />}
+          {booted && screen === "focus" && <FocusScreen onNavigate={setScreen} done={focusDone} onDone={() => setFocusDone((n) => n + 1)} />}
           {booted && screen === "quiz" && <QuizScreen onNavigate={setScreen} note={quizNote} onNoteUsed={() => setQuizNote(null)} scores={scores} onScore={(s) => setScores((p) => [s, ...p].slice(0, 20))} />}
           {booted && screen === "schedule" && <ScheduleScreen onNavigate={setScreen} tasks={tasks} setTasks={setTasks} />}
         </View>
@@ -202,6 +205,7 @@ function AppInner() {
           />
         )}
         {splash && <Splash onSwap={() => setBooted(true)} onDone={() => setSplash(false)} />}
+        {recovery && <ResetPassword />}
         {trans && <LoginTransition name={trans.name} onSwap={() => setScreen("Dashboard")} onDone={() => setTrans(null)} />}
       </View>
       </UserContext.Provider>
