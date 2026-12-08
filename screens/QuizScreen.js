@@ -10,7 +10,6 @@ import { generateQuiz, getPdfPageCount, kindOf, shuffle, MAX_QUESTIONS } from ".
 
 const DARK = "#3A0F12";
 const LETTERS = ["A", "B", "C", "D"];
-const COUNTS = [5, 10, 15, 20];
 const FILE_TYPES = "*/*";
 
 const SAMPLE = {
@@ -196,23 +195,23 @@ export default function QuizScreen({ onNavigate, note, onNoteUsed, scores = [], 
               )}
 
               <Text style={st.label}>How many questions?</Text>
-              <View style={st.chips}>
-                {COUNTS.map((c) => (
-                  <Pressable key={c} onPress={() => setCount(String(c))} style={[st.chip, count === String(c) && st.chipOn]}>
-                    <Text style={[st.chipText, count === String(c) && { color: DARK }]}>{c}</Text>
-                  </Pressable>
-                ))}
-                <View style={st.customBox}>
-                  <TextInput
-                    style={st.customInput}
-                    value={count}
-                    onChangeText={(v) => setCount(v.replace(/[^0-9]/g, ""))}
-                    onBlur={() => setCount(String(clamp(count)))}
-                    keyboardType="number-pad"
-                    maxLength={2}
-                    accessibilityLabel="Number of questions"
-                  />
-                </View>
+              <View style={st.stepper}>
+                <Pressable onPress={() => setCount(String(Math.max(1, clamp(count) - 1)))} disabled={clamp(count) <= 1} accessibilityRole="button" accessibilityLabel="Fewer questions" style={[st.stepBtn, clamp(count) <= 1 && { opacity: 0.4 }]}>
+                  <Ionicons name="remove" size={24} color={colors.text} />
+                </Pressable>
+                <TextInput
+                  style={st.stepInput}
+                  value={count}
+                  onChangeText={(v) => setCount(v.replace(/[^0-9]/g, ""))}
+                  onBlur={() => setCount(String(clamp(count)))}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  selectTextOnFocus
+                  accessibilityLabel="Number of questions"
+                />
+                <Pressable onPress={() => setCount(String(clamp(clamp(count) + 1)))} disabled={clamp(count) >= MAX_QUESTIONS} accessibilityRole="button" accessibilityLabel="More questions" style={[st.stepBtn, clamp(count) >= MAX_QUESTIONS && { opacity: 0.4 }]}>
+                  <Ionicons name="add" size={24} color={colors.text} />
+                </Pressable>
               </View>
               <Text style={st.hintSmall}>Choose 1 to {MAX_QUESTIONS}. More questions take a little longer to make.</Text>
 
@@ -325,6 +324,9 @@ const st = StyleSheet.create({
   scoreRow: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
   scoreTitle: { color: colors.text, fontWeight: "700" },
   scoreDate: { color: colors.subtext, fontSize: 12 },
+  stepper: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 6, marginVertical: spacing.sm },
+  stepBtn: { width: 48, height: 48, borderRadius: radius.md, backgroundColor: colors.border, alignItems: "center", justifyContent: "center" },
+  stepInput: { flex: 1, textAlign: "center", fontSize: 22, fontWeight: "800", color: colors.text, paddingVertical: 4, outlineWidth: 0 },
   h: { fontSize: 18, fontWeight: "800", color: colors.text },
   sub: { color: colors.subtext, marginTop: 4, marginBottom: spacing.md },
   drop: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.highlight, borderRadius: radius.md, paddingVertical: spacing.lg, alignItems: "center", backgroundColor: "rgba(255,255,255,0.04)" },
