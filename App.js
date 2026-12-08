@@ -59,6 +59,7 @@ function AppInner() {
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [notes, setNotes] = useState(START_NOTES);
   const [tasks, setTasks] = useState(START_TASKS);
+  const [quizNote, setQuizNote] = useState(null); // note sent to the Quiz screen
   const [trans, setTrans] = useState(null); // login transition overlay
   const [intro, setIntro] = useState(false); // dashboard entrance animation
   const [splash, setSplash] = useState(true); // startup logo animation overlay
@@ -178,8 +179,8 @@ function AppInner() {
             <AccountScreen onNavigate={setScreen} user={user} setUser={setUser} email={email} notes={notes} tasks={tasks} profile={profile} setProfile={setProfile} onLogout={onLogout} />
           )}
           {booted && screen === "ask" && <AskScreen onNavigate={setScreen} />}
-          {booted && screen === "notes" && <NotesScreen onNavigate={setScreen} notes={notes} setNotes={setNotes} />}
-          {booted && screen === "quiz" && <QuizScreen onNavigate={setScreen} />}
+          {booted && screen === "notes" && <NotesScreen onNavigate={setScreen} notes={notes} setNotes={setNotes} onQuiz={(n) => { setQuizNote(n); setScreen("quiz"); }} />}
+          {booted && screen === "quiz" && <QuizScreen onNavigate={setScreen} note={quizNote} onNoteUsed={() => setQuizNote(null)} />}
           {booted && screen === "schedule" && <ScheduleScreen onNavigate={setScreen} tasks={tasks} setTasks={setTasks} />}
         </View>
         {showTabs && (

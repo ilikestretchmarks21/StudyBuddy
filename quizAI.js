@@ -213,7 +213,7 @@ const clampCount = (n) => Math.max(1, Math.min(MAX_QUESTIONS, Math.round(Number(
 export async function generateQuiz({ asset, count, signal, pageFrom, pageTo, onRetry }) {
   if (!API_KEY) throw new Error("Missing API key. Check your .env.local file and restart Expo.");
   const n = clampCount(count);
-  const kind = kindOf(asset);
+  const kind = typeof asset.text === "string" ? "text" : kindOf(asset);
 
   if (kind === "doc") throw new Error("Old .doc files aren't supported. Save it as .docx or PDF and try again.");
   if (kind === "unknown") throw new Error("Please choose a PDF, Word (.docx) or text file.");
@@ -229,8 +229,9 @@ export async function generateQuiz({ asset, count, signal, pageFrom, pageTo, onR
 
   let parts;
   let note = "";
-  const { base64 } = await readPicked(asset);
-  if (kind === "pdf") {
+  const isNote = typeof asset.text === "string"; // a note already has its text, nothing to read
+  const { base64 } = isNote ? {} : await readPicked(asset);
+  if (kind === "pdf" && !isNote) {
     let pdfData = base64;
     let extra = "";
     if (wantsRange) {
@@ -247,8 +248,8 @@ export async function generateQuiz({ asset, count, signal, pageFrom, pageTo, onR
     if (pdfData.length * 0.75 > MAX_PDF_BYTES) throw new Error("Those pages are still too big to send. Choose fewer pages.");
     parts = [{ inline_data: { mime_type: "application/pdf", data: pdfData } }, { text: promptFor(n) + extra }];
   } else {
-    const bytes = b64ToBytes(base64);
-    let text = kind === "docx" ? docxToText(bytes) : strFromU8(bytes);
+    const bytes = isNote ? null : b64ToBytes(base64);
+    let text = isNote ? asset.text : kind === "docx" ? docxToText(bytes) : strFromU8(bytes);
     if (text.trim().length < 50) throw new Error("I couldn't find enough text in that file to write a quiz.");
     if (text.length > MAX_CHARS) {
       text = text.slice(0, MAX_CHARS);
